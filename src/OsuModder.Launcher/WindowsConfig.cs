@@ -22,7 +22,9 @@ namespace OsuModder.Launcher
             ".git",
             ".cache",
             "Temp",
-            "Cache"
+            "Cache",
+            "osulazer",
+            "osu-lazer"
         };
 
         public string OsuDirectory { get; }
@@ -54,6 +56,12 @@ namespace OsuModder.Launcher
                 if (!File.Exists(candidate))
                 {
                     throw new FileNotFoundException($"osu!.exe not found at '{candidate}'.");
+                }
+
+                if (!IsOsuStableExecutable(candidate))
+                {
+                    throw new InvalidOperationException(
+                        $"'{candidate}' is not osu!stable (osu!lazer is not supported).");
                 }
 
                 return Path.GetFullPath(candidate);
@@ -108,7 +116,7 @@ namespace OsuModder.Launcher
 
             foreach (string candidate in candidates)
             {
-                if (!string.IsNullOrWhiteSpace(candidate) && File.Exists(candidate))
+                if (!string.IsNullOrWhiteSpace(candidate) && IsOsuStableExecutable(candidate))
                 {
                     return candidate;
                 }
@@ -223,7 +231,7 @@ namespace OsuModder.Launcher
                 (string dir, int depth) = queue.Dequeue();
 
                 string candidate = Path.Combine(dir, "osu!.exe");
-                if (File.Exists(candidate))
+                if (IsOsuStableExecutable(candidate))
                 {
                     return candidate;
                 }
@@ -392,13 +400,74 @@ namespace OsuModder.Launcher
                     }
                 }
 
-                if (!string.IsNullOrWhiteSpace(candidate) && File.Exists(candidate))
+                if (!string.IsNullOrWhiteSpace(candidate) && IsOsuStableExecutable(candidate))
                 {
                     return candidate;
                 }
             }
 
             return null;
+        }
+
+        private static bool IsOsuStableExecutable(string path)
+        {
+            if (!File.Exists(path))
+            {
+                return false;
+            }
+
+            string? dir = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(dir))
+            {
+                if (File.Exists(Path.Combine(dir, "osu.Game.dll")) ||
+                    File.Exists(Path.Combine(dir, "osu.Framework.dll")))
+                {
+                    return false;
+                }
+            }
+
+            return IsPe32X86(path);
+        }
+
+        private static bool IsPe32X86(string path)
+        {
+            try
+            {
+                using FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                if (stream.Length < 64)
+                {
+                    return false;
+                }
+
+                using BinaryReader reader = new BinaryReader(stream);
+                if (reader.ReadUInt16() != 0x5A4D)
+                {
+                    return false;
+                }
+
+                stream.Seek(0x3C, SeekOrigin.Begin);
+                int peOffset = reader.ReadInt32();
+                if (peOffset < 0 || peOffset + 26 > stream.Length)
+                {
+                    return false;
+                }
+
+                stream.Seek(peOffset, SeekOrigin.Begin);
+                if (reader.ReadUInt32() != 0x00004550)
+                {
+                    return false;
+                }
+
+                ushort machine = reader.ReadUInt16();
+                stream.Seek(peOffset + 24, SeekOrigin.Begin);
+                ushort optionalMagic = reader.ReadUInt16();
+
+                return machine == 0x014C && optionalMagic == 0x010B;
+            }
+            catch
+            {
+                return false;
+            }
         }
     }
 }
