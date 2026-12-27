@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>osu-modder</AssemblyName>
+    <RootNamespace>OsuModder.Launcher</RootNamespace>
+    <OutDir Condition="'$(RuntimeIdentifier)' == ''">$(MSBuildThisFileDirectory)..\..\bin\</OutDir>
+  </PropertyGroup>
+  <Target Name="BuildAndCopyPayload" AfterTargets="Build" Condition="'$(RuntimeIdentifier)' == ''">
+    <MSBuild
+      Projects="..\OsuModder.Injector\OsuModder.Injector.csproj"
+      Properties="Configuration=$(Configuration)"
+      RemoveProperties="RuntimeIdentifier;SelfContained;PublishSingleFile;IncludeNativeLibrariesForSelfExtract;PublishDir;OutDir"
+      Targets="Build" />
+    <ItemGroup>
+      <PayloadFiles Include="..\OsuModder.Injector\bin\$(Configuration)\net472\**\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(PayloadFiles)" DestinationFolder="$(OutDir)payload\%(RecursiveDir)" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="CopyPayloadToPublish" AfterTargets="Publish">
+    <MSBuild
+      Projects="..\OsuModder.Injector\OsuModder.Injector.csproj"
+      Properties="Configuration=$(Configuration)"
+      RemoveProperties="RuntimeIdentifier;SelfContained;PublishSingleFile;IncludeNativeLibrariesForSelfExtract;PublishDir;OutDir"
+      Targets="Build" />
+    <ItemGroup>
+      <PublishPayloadFiles Include="..\OsuModder.Injector\bin\$(Configuration)\net472\**\*.*" Exclude="..\OsuModder.Injector\bin\$(Configuration)\net472\**\*.pdb" />
+    </ItemGroup>
+    <Copy SourceFiles="@(PublishPayloadFiles)" DestinationFolder="$(PublishDir)payload\%(RecursiveDir)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

@@ -1,9 +1,17 @@
-# RHYTMIA
+# osu-modder
 
-### IN DEV... (awaiting)
+offline mod loader for osu!stable (Windows/Linux).
 
-### ALT+F11 for show/hide window
+![preview](assets/preview.jpg)
 
-### window display priority in dev...
+## Plugins
 
-![demostration](https://sun9-25.userapi.com/impg/_Or9jmpRLiaH8ogQ9MeP5RJ6WnOJDE6ORs2DmQ/05bItQh952I.jpg?size=1333x964&quality=96&sign=96a9a6bdda62055c087c28613a6e3868&type=album)
+- `net-barrier` — blocks osu! network access
+- `no-spam` — empty click misses nearest visible note
+
+## Build
+
+```bash
+dotnet build OsuModder.sln -c Release
+./bin/osu-modder
+```
