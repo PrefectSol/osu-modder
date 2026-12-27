@@ -40,7 +40,7 @@ namespace OsuModder.Launcher
         {
             string osuExecutable = ResolveOsuExecutable(osuPathOverride);
             string osuDirectory = Path.GetDirectoryName(osuExecutable)!;
-            string injectorExecutable = ResolveInjectorPath();
+            string injectorExecutable = PayloadResolver.ResolveInjectorPath();
 
             return new WindowsConfig(osuDirectory, osuExecutable, injectorExecutable);
         }
@@ -399,23 +399,6 @@ namespace OsuModder.Launcher
             }
 
             return null;
-        }
-
-        private static string ResolveInjectorPath()
-        {
-            string payloadCandidate = Path.Combine(AppContext.BaseDirectory, "payload", "OsuModder.Injector.exe");
-            if (File.Exists(payloadCandidate))
-            {
-                return Path.GetFullPath(payloadCandidate);
-            }
-
-            string siblingCandidate = Path.Combine(AppContext.BaseDirectory, "OsuModder.Injector.exe");
-            if (File.Exists(siblingCandidate))
-            {
-                return Path.GetFullPath(siblingCandidate);
-            }
-
-            throw new FileNotFoundException($"OsuModder.Injector.exe not found near '{AppContext.BaseDirectory}'.");
         }
     }
 }

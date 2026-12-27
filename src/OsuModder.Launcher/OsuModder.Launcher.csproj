@@ -6,26 +6,31 @@
     <RootNamespace>OsuModder.Launcher</RootNamespace>
     <OutDir Condition="'$(RuntimeIdentifier)' == ''">$(MSBuildThisFileDirectory)..\..\bin\</OutDir>
   </PropertyGroup>
-  <Target Name="BuildAndCopyPayload" AfterTargets="Build" Condition="'$(RuntimeIdentifier)' == ''">
+  <Target Name="EmbedPayload" BeforeTargets="AssignTargetPaths">
     <MSBuild
       Projects="..\OsuModder.Injector\OsuModder.Injector.csproj"
       Properties="Configuration=$(Configuration)"
       RemoveProperties="RuntimeIdentifier;SelfContained;PublishSingleFile;IncludeNativeLibrariesForSelfExtract;PublishDir;OutDir"
       Targets="Build" />
+    <PropertyGroup>
+      <PayloadStageDir>$(IntermediateOutputPath)payload_stage</PayloadStageDir>
+      <PayloadZipFile>$(IntermediateOutputPath)payload.zip</PayloadZipFile>
+    </PropertyGroup>
+    <RemoveDir Directories="$(PayloadStageDir)" />
+    <MakeDir Directories="$(PayloadStageDir)" />
     <ItemGroup>
-      <PayloadFiles Include="..\OsuModder.Injector\bin\$(Configuration)\net472\**\*.*" />
+      <InjectorOutputs Include="..\OsuModder.Injector\bin\$(Configuration)\net472\**\*.*" Exclude="..\OsuModder.Injector\bin\$(Configuration)\net472\**\*.pdb" />
     </ItemGroup>
-    <Copy SourceFiles="@(PayloadFiles)" DestinationFolder="$(OutDir)payload\%(RecursiveDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(InjectorOutputs)" DestinationFolder="$(PayloadStageDir)\%(RecursiveDir)" />
+    <ZipDirectory SourceDirectory="$(PayloadStageDir)" DestinationFile="$(PayloadZipFile)" Overwrite="true" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(PayloadZipFile)" LogicalName="OsuModder.Payload.zip" />
+    </ItemGroup>
   </Target>
-  <Target Name="CopyPayloadToPublish" AfterTargets="Publish">
-    <MSBuild
-      Projects="..\OsuModder.Injector\OsuModder.Injector.csproj"
-      Properties="Configuration=$(Configuration)"
-      RemoveProperties="RuntimeIdentifier;SelfContained;PublishSingleFile;IncludeNativeLibrariesForSelfExtract;PublishDir;OutDir"
-      Targets="Build" />
+  <Target Name="CopyPayloadToBin" AfterTargets="Build" Condition="'$(RuntimeIdentifier)' == ''">
     <ItemGroup>
-      <PublishPayloadFiles Include="..\OsuModder.Injector\bin\$(Configuration)\net472\**\*.*" Exclude="..\OsuModder.Injector\bin\$(Configuration)\net472\**\*.pdb" />
+      <BinPayloadFiles Include="..\OsuModder.Injector\bin\$(Configuration)\net472\**\*.*" />
     </ItemGroup>
-    <Copy SourceFiles="@(PublishPayloadFiles)" DestinationFolder="$(PublishDir)payload\%(RecursiveDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(BinPayloadFiles)" DestinationFolder="$(OutDir)payload\%(RecursiveDir)" SkipUnchangedFiles="true" />
   </Target>
 </Project>

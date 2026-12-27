@@ -89,7 +89,7 @@ namespace OsuModder.Launcher
                 Path.Combine(xdgDataHome, "wineprefixes", "osu-wineprefix"));
 
             string wineInstallPath = GetSetting(parsedEnv, "WINE_INSTALL_PATH", defaultWineInstall);
-            string injectorExecutable = ResolveInjectorPath();
+            string injectorExecutable = PayloadResolver.ResolveInjectorPath();
 
             return new WinelloConfig(
                 osuDirectory,
@@ -124,23 +124,6 @@ namespace OsuModder.Launcher
             }
 
             return Path.GetFullPath(path);
-        }
-
-        private static string ResolveInjectorPath()
-        {
-            string payloadCandidate = Path.Combine(AppContext.BaseDirectory, "payload", "OsuModder.Injector.exe");
-            if (File.Exists(payloadCandidate))
-            {
-                return Path.GetFullPath(payloadCandidate);
-            }
-
-            string siblingCandidate = Path.Combine(AppContext.BaseDirectory, "OsuModder.Injector.exe");
-            if (File.Exists(siblingCandidate))
-            {
-                return Path.GetFullPath(siblingCandidate);
-            }
-
-            throw new FileNotFoundException($"OsuModder.Injector.exe not found near '{AppContext.BaseDirectory}'.");
         }
 
         private static string GetSetting(Dictionary<string, string> env, string key, string fallback)
